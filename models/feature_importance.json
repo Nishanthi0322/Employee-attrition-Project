@@ -1,0 +1,17 @@
+{
+  "Stress_Score": 0.07799199399517684,
+  "Absenteeism_Days": 0.07543533617677636,
+  "BurnoutRisk": 0.07210217819691993,
+  "Average_Work_Hours": 0.07120705439581536,
+  "Training_Hours": 0.06313849593002865,
+  "Workload_Index": 0.060546053180284186,
+  "IncomePerYear": 0.05752875749982251,
+  "Monthly_Income": 0.05751345827554264,
+  "Stability_Score": 0.05353443657980894,
+  "Years_at_Company": 0.052203219358452034,
+  "Age": 0.04438666033686333,
+  "Engagement_Index": 0.036295658850063896,
+  "SatisfactionScore": 0.033358634616569155,
+  "EngagementRisk": 0.03221238305351126,
+  "Projects_Handled": 0.031064299402068313
+}

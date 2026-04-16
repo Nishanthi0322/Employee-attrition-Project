@@ -1,0 +1,59 @@
+{
+  "total_employees": 20000,
+  "attrition_rate": 78.74,
+  "departments": 5,
+  "avg_satisfaction": 3.0,
+  "avg_income": 109601.86,
+  "avg_age": 40.0,
+  "high_risk_employees": 15749,
+  "medium_risk_employees": 0,
+  "low_risk_employees": 4251,
+  "attrition_yes": 15749,
+  "attrition_no": 4251,
+  "dept_attrition": {
+    "Finance": 78.3,
+    "HR": 79.0,
+    "IT": 79.2,
+    "Operations": 78.5,
+    "Sales": 78.7
+  },
+  "age_attrition": {
+    "21-25": 77.8,
+    "26-30": 79.0,
+    "31-35": 78.9,
+    "36-40": 78.4,
+    "41-45": 79.3,
+    "46-50": 78.4,
+    "51-60": 79.1
+  },
+  "jobsat_attrition": {
+    "1": 83.4,
+    "2": 81.9,
+    "3": 79.1,
+    "4": 76.1,
+    "5": 73.2
+  },
+  "overtime_attrition": {
+    "No OT": 78.7,
+    "OT": NaN
+  },
+  "income_attrition": {
+    "<50K": 79.1,
+    "50-100K": 78.2,
+    "100-150K": 78.5,
+    "150K+": 79.3
+  },
+  "years_attrition": {
+    "0-2": 80.3,
+    "3-5": 80.5,
+    "6-10": 77.9,
+    "11-15": 78.7,
+    "15+": 78.1
+  },
+  "risk_low": 4251,
+  "risk_medium": 0,
+  "risk_high": 15749,
+  "model_accuracy": 78.97,
+  "model_f1": 88.21,
+  "model_auc": 62.72
+}

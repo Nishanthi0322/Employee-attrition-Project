@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Prediction Result — AttritionAI{% endblock %}
+{% block page_title %}Prediction Result{% endblock %}
+{% block page_sub %}AI-powered attrition analysis for {{ employee_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.result-hero{
+  border-radius:16px;padding:36px;margin-bottom:24px;
+  border:1px solid var(--border);position:relative;overflow:hidden;
+  display:flex;align-items:center;gap:32px;
+}
+.result-hero.risk-high{background:linear-gradient(135deg,rgba(247,129,102,.08),rgba(247,129,102,.03));}
+.result-hero.risk-medium{background:linear-gradient(135deg,rgba(210,153,34,.08),rgba(210,153,34,.03));}
+.result-hero.risk-low{background:linear-gradient(135deg,rgba(63,185,80,.08),rgba(63,185,80,.03));}
+.result-hero::before{
+  content:'';position:absolute;right:-60px;top:-60px;
+  width:200px;height:200px;border-radius:50%;opacity:.15;filter:blur(40px);
+}
+.risk-high::before{background:var(--accent);}
+.risk-medium::before{background:var(--yellow);}
+.risk-low::before{background:var(--green);}
+.gauge-wrap{flex-shrink:0;}
+.gauge-ring{
+  width:140px;height:140px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+  border:8px solid var(--border);position:relative;
+}
+.gauge-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;}
+.gauge-lbl{font-size:11px;color:var(--muted);}
+.result-info{flex:1;}
+.result-name{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:8px;}
+.result-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 16px;border-radius:20px;font-size:13px;font-weight:700;
+  margin-bottom:16px;
+}
+.pred-yes-badge{background:rgba(247,129,102,.15);border:1px solid rgba(247,129,102,.4);color:var(--accent);}
+.pred-no-badge{background:rgba(63,185,80,.15);border:1px solid rgba(63,185,80,.4);color:var(--green);}
+.risk-meter{margin-top:12px;}
+.risk-bar{height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:6px;}
+.risk-fill{height:100%;border-radius:4px;transition:width 1s cubic-bezier(.22,1,.36,1);}
+.risk-high .risk-fill{background:linear-gradient(90deg,var(--yellow),var(--accent));}
+.risk-medium .risk-fill{background:linear-gradient(90deg,var(--green),var(--yellow));}
+.risk-low .risk-fill{background:linear-gradient(90deg,#1a5c26,var(--green));}
+.risk-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;}
+/* Reasons */
+.reasons-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:24px;margin-bottom:20px;
+}
+.reasons-title{
+  font-family:'Syne',sans-serif;font-size:15px;font-weight:700;
+  margin-bottom:18px;display:flex;align-items:center;gap:8px;
+}
+.reason-item{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:12px 14px;border-radius:10px;margin-bottom:10px;
+  border-left:3px solid;
+}
+.reason-item.high{background:rgba(247,129,102,.06);border-color:var(--accent);}
+.reason-item.medium{background:rgba(210,153,34,.06);border-color:var(--yellow);}
+.reason-item.low{background:rgba(63,185,80,.06);border-color:var(--green);}
+.reason-icon{font-size:18px;line-height:1;}
+.reason-text{font-size:13px;color:var(--text2);line-height:1.5;}
+.reason-tag{
+  display:inline-block;font-size:10px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-bottom:3px;
+}
+.tag-high{background:rgba(247,129,102,.2);color:var(--accent);}
+.tag-medium{background:rgba(210,153,34,.2);color:var(--yellow);}
+.tag-low{background:rgba(63,185,80,.2);color:var(--green);}
+/* Feature chart */
+.feat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:24px;margin-bottom:20px;
+}
+.feat-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:18px;}
+.feat-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.feat-name{width:220px;font-size:12px;color:var(--muted);flex-shrink:0;text-align:right;}
+.feat-bar-wrap{flex:1;height:14px;background:var(--border);border-radius:7px;overflow:hidden;}
+.feat-bar{height:100%;border-radius:7px;background:linear-gradient(90deg,var(--accent2),var(--purple));}
+.feat-score{width:45px;font-size:12px;color:var(--muted);text-align:right;}
+/* Summary table */
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.summary-item{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:16px;text-align:center;
+}
+.s-val{font-size:20px;font-weight:700;font-family:'Syne',sans-serif;color:var(--text);}
+.s-lbl{font-size:11px;color:var(--muted);margin-top:4px;}
+/* Actions */
+.actions-bar{display:flex;gap:12px;margin-top:4px;}
+.btn-action{
+  padding:10px 22px;border-radius:9px;font-size:13px;font-weight:600;
+  font-family:'DM Sans',sans-serif;cursor:pointer;text-decoration:none;
+  transition:all .15s; display:inline-flex;align-items:center;gap:7px;
+}
+.btn-primary-action{background:linear-gradient(135deg,var(--accent),#f0a070);color:#fff;border:none;}
+.btn-primary-action:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(247,129,102,.3);}
+.btn-secondary-action{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-secondary-action:hover{border-color:var(--accent2);color:var(--accent2);}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set risk = result.risk_level %}
+
+<!-- Hero Result Card -->
+<div class="result-hero risk-{{ risk|lower }}">
+  <div class="gauge-wrap">
+    <div class="gauge-ring" style="border-color:{% if risk=='High' %}var(--accent){% elif risk=='Medium' %}var(--yellow){% else %}var(--green){% endif %}">
+      <span class="gauge-val" style="color:{% if risk=='High' %}var(--accent){% elif risk=='Medium' %}var(--yellow){% else %}var(--green){% endif %}">
+        {{ result.probability }}%
+      </span>
+      <span class="gauge-lbl">Probability</span>
+    </div>
+  </div>
+  <div class="result-info">
+    <div class="result-name">{{ employee_name }}</div>
+    <div class="result-badge {% if result.prediction=='Yes' %}pred-yes-badge{% else %}pred-no-badge{% endif %}">
+      <i class="fas fa-{% if result.prediction=='Yes' %}exclamation-triangle{% else %}check-circle{% endif %}"></i>
+      Prediction: {% if result.prediction=='Yes' %}Likely to Leave{% else %}Likely to Stay{% endif %}
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <span class="risk risk-{{ risk|lower }}">
+        <i class="fas fa-{% if risk=='High' %}fire{% elif risk=='Medium' %}exclamation{% else %}shield-alt{% endif %}" style="margin-right:4px"></i>
+        {{ risk }} Risk
+      </span>
+      <span style="color:var(--muted);font-size:13px;line-height:26px">
+        Department: <strong style="color:var(--text2)">{{ form_data.get('department','—') }}</strong>
+        &nbsp;|&nbsp; Role: <strong style="color:var(--text2)">{{ form_data.get('job_role','—') }}</strong>
+      </span>
+    </div>
+    <div class="risk-meter">
+      <div style="font-size:11px;color:var(--muted)">Attrition Probability</div>
+      <div class="risk-bar">
+        <div class="risk-fill" id="riskFill" style="width:0%"></div>
+      </div>
+      <div class="risk-labels"><span>0% Low</span><span>35% Medium</span><span>65% High</span><span>100%</span></div>
+    </div>
+    <div class="actions-bar" style="margin-top:16px">
+      <a href="{{ url_for('hr_dashboard') }}" class="btn-action btn-primary-action">
+        <i class="fas fa-redo"></i> New Prediction
+      </a>
+      {% if session.get('role')=='admin' %}
+      <a href="{{ url_for('admin_dashboard') }}" class="btn-action btn-secondary-action">
+        <i class="fas fa-chart-pie"></i> Dashboard
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="summary-grid">
+  <div class="summary-item">
+    <div class="s-val" style="color:{% if risk=='High' %}var(--accent){% elif risk=='Medium' %}var(--yellow){% else %}var(--green){% endif %}">
+      {{ result.risk_level }}
+    </div>
+    <div class="s-lbl">Risk Classification</div>
+  </div>
+  <div class="summary-item">
+    <div class="s-val">{{ form_data.get('job_satisfaction','—') }}/4</div>
+    <div class="s-lbl">Job Satisfaction</div>
+  </div>
+  <div class="summary-item">
+    <div class="s-val">{{ form_data.get('years_at_company','—') }} yrs</div>
+    <div class="s-lbl">Tenure</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+<!-- Explainable AI — Reasons -->
+<div class="reasons-card">
+  <div class="reasons-title">
+    <i class="fas fa-search" style="color:var(--accent2)"></i>
+    Explainable AI — Why This Prediction?
+  </div>
+  {% if result.reasons %}
+    {% for r in result.reasons %}
+    <div class="reason-item {{ r.severity }}">
+      <div class="reason-icon">{{ r.icon }}</div>
+      <div>
+        <span class="reason-tag tag-{{ r.severity }}">{{ r.severity }} impact</span>
+        <div class="reason-text">{{ r.text }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p style="color:var(--muted);font-size:13px">No specific risk factors identified.</p>
+  {% endif %}
+</div>
+
+<!-- Feature Importance Bar Chart -->
+<div class="feat-card">
+  <div class="feat-title"><i class="fas fa-sort-amount-down" style="color:var(--accent2);margin-right:8px"></i>Top Predictive Features</div>
+  {% set feat = result.feature_importance %}
+  {% set max_val = feat.values()|list|max %}
+  {% for name, val in feat.items() %}
+  <div class="feat-row">
+    <div class="feat-name">{{ name.replace('_',' ') }}</div>
+    <div class="feat-bar-wrap">
+      <div class="feat-bar" style="width:{{ (val/max_val*100)|round|int }}%"></div>
+    </div>
+    <div class="feat-score">{{ '%.3f'|format(val) }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+</div>
+
+<!-- Employee Details Summary -->
+<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;margin-top:4px">
+  <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px">
+    <i class="fas fa-id-badge" style="color:var(--accent2);margin-right:8px"></i>Employee Profile Summary
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px">
+    {% set fields = [
+      ('Age','age','yrs'),('Monthly Income','monthly_income','₹',True),
+      ('Job Level','job_level',''),('Years at Co.','years_at_company','yrs'),
+      ('Salary Hike','salary_hike','%'),('Overtime','overtime',''),
+      ('Remote','remote_work',''),('Travel','business_travel',''),
+      ('Work Hours','avg_work_hours','h/mo'),('Health Score','health_score','')
+    ] %}
+    {% for lbl, key, unit in [('Age','age','yrs'),('Income','monthly_income',''),('Job Level','job_level',''),('Years@Co','years_at_company','yrs'),('Hike %','salary_hike','%'),('Overtime','overtime',''),('WLB','work_life_balance','/4'),('Perf.','performance_rating','/5'),('Hours/mo','avg_work_hours','h'),('Travel','business_travel','')] %}
+    <div style="background:var(--surface);border-radius:10px;padding:12px;text-align:center">
+      <div style="font-size:15px;font-weight:700;color:var(--accent2)">
+        {{ form_data.get(key,'—') }}{{ unit }}
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px">{{ lbl }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Animate risk bar
+setTimeout(()=>{
+  document.getElementById('riskFill').style.width = '{{ result.probability }}%';
+}, 200);
+</script>
+{% endblock %}

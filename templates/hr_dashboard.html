@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+{% block title %}HR Prediction — AttritionAI{% endblock %}
+{% block page_title %}Attrition Prediction{% endblock %}
+{% block page_sub %}Enter Employee ID to auto-fill details and predict attrition risk{% endblock %}
+
+{% block extra_head %}
+<style>
+.pred-form-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px 32px;margin-bottom:24px;}
+.pred-form-card h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.pred-form-card h3 i{color:var(--accent2);font-size:13px;}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 20px;}
+.form-grid-2{grid-template-columns:repeat(2,1fr);}
+.form-group-inline{display:flex;flex-direction:column;}
+.lbl{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;}
+select,input[type=text],input[type=number]{width:100%;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;}
+select:focus,input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(121,192,255,.1);}
+select option{background:var(--surface);}
+.slider-group{display:flex;align-items:center;gap:12px;}
+input[type=range]{flex:1;-webkit-appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;border:none;padding:0;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent2);cursor:pointer;box-shadow:0 0 4px rgba(121,192,255,.4);}
+.slider-val{width:40px;text-align:center;font-size:14px;font-weight:700;color:var(--accent2);}
+.btn-predict{padding:14px 40px;background:linear-gradient(135deg,var(--accent),#f0a070);border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:transform .15s,box-shadow .15s;letter-spacing:.02em;}
+.btn-predict:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(247,129,102,.35);}
+.toggle-group{display:flex;gap:8px;}
+.toggle-btn{flex:1;padding:9px 8px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;text-align:center;}
+.toggle-btn.yes.active{background:rgba(247,129,102,.15);border-color:var(--accent);color:var(--accent);}
+.toggle-btn.no.active{background:rgba(63,185,80,.15);border-color:var(--green);color:var(--green);}
+.recent-mini{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;}
+.mini-header{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:14px;}
+.mini-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);font-size:13px;}
+.mini-item:first-of-type{border-top:none;}
+.lookup-row{display:flex;gap:12px;align-items:flex-end;}
+.lookup-row input{flex:1;}
+.btn-lookup{padding:10px 20px;background:var(--accent2);border:none;border-radius:8px;color:#0d1117;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;transition:opacity .15s;}
+.btn-lookup:hover{opacity:0.85;}
+.lookup-badge{display:none;margin-top:8px;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:600;}
+.lookup-badge.success{background:rgba(63,185,80,.15);border:1px solid var(--green);color:var(--green);}
+.lookup-badge.error{background:rgba(247,129,102,.15);border:1px solid var(--accent);color:var(--accent);}
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="POST" action="{{ url_for('predict') }}" id="predForm">
+
+<div class="pred-form-card">
+  <h3><i class="fas fa-search"></i> Employee ID Lookup</h3>
+  <div class="form-group-inline" style="max-width:460px">
+    <label class="lbl">Employee ID</label>
+    <div class="lookup-row">
+      <input type="text" id="empIdInput" name="employee_name" placeholder="e.g. EMP000001" style="text-transform:uppercase"/>
+      <button type="button" class="btn-lookup" onclick="lookupEmployee()">
+        <i class="fas fa-search" style="margin-right:6px"></i>Lookup
+      </button>
+    </div>
+    <div class="lookup-badge" id="lookupBadge"></div>
+  </div>
+  <p style="margin-top:14px;font-size:12px;color:var(--muted)">
+    <i class="fas fa-info-circle" style="margin-right:4px"></i>
+    Type an Employee ID and click Lookup to auto-fill all fields from the dataset.
+    Valid range: <strong style="color:var(--accent2)">EMP000001 — EMP020000</strong>
+  </p>
+</div>
+
+<div class="pred-form-card">
+  <h3><i class="fas fa-id-card"></i> Employee Information</h3>
+  <div class="form-grid">
+    <div class="form-group-inline">
+      <label class="lbl">Gender</label>
+      <select name="gender" id="f_gender">
+        <option>Male</option><option>Female</option><option>Other</option>
+      </select>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Department</label>
+      <select name="department" id="deptSelect" onchange="updateRoles()">
+        {% for d in departments %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Job Role</label>
+      <select name="job_role" id="roleSelect">
+        {% for r in job_roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Marital Status</label>
+      <select name="marital_status">
+        <option>Single</option><option>Married</option><option>Divorced</option>
+      </select>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Education Level</label>
+      <select name="education_level">
+        <option>Graduate</option><option>Post Graduate</option><option>PhD</option><option>Diploma</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="pred-form-card">
+  <h3><i class="fas fa-briefcase"></i> Work Details</h3>
+  <div class="form-grid">
+    <div class="form-group-inline">
+      <label class="lbl">Age</label>
+      <div class="slider-group">
+        <input type="range" name="age" id="f_age" min="21" max="59" value="32" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">32</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Job Level (1–5)</label>
+      <div class="slider-group">
+        <input type="range" name="job_level" id="f_job_level" min="1" max="5" value="2" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">2</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Monthly Income (₹)</label>
+      <input type="number" name="monthly_income" id="f_monthly_income" value="50000" min="20000" max="200000" step="1"/>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Years at Company</label>
+      <div class="slider-group">
+        <input type="range" name="years_at_company" id="f_years_at_company" min="0" max="40" value="5" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">5</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Years in Current Role</label>
+      <div class="slider-group">
+        <input type="range" name="years_in_role" min="0" max="20" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Years Since Last Promotion</label>
+      <div class="slider-group">
+        <input type="range" name="years_since_promotion" min="0" max="15" value="1" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">1</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Total Working Years</label>
+      <div class="slider-group">
+        <input type="range" name="total_working_years" min="0" max="40" value="8" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">8</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Avg Daily Work Hours (35–70)</label>
+      <input type="number" name="avg_work_hours" id="f_avg_work_hours" value="55" min="35" max="70" step="0.1"/>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Projects Handled</label>
+      <div class="slider-group">
+        <input type="range" name="projects_handled" id="f_projects_handled" min="1" max="20" value="5" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">5</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pred-form-card">
+  <h3><i class="fas fa-heart"></i> Satisfaction & Wellbeing</h3>
+  <div class="form-grid">
+    <div class="form-group-inline">
+      <label class="lbl">Job Satisfaction (1–5)</label>
+      <div class="slider-group">
+        <input type="range" name="job_satisfaction" id="f_job_satisfaction" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Work-Life Balance (1–5)</label>
+      <div class="slider-group">
+        <input type="range" name="work_life_balance" id="f_work_life_balance" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Performance Rating (1–5)</label>
+      <div class="slider-group">
+        <input type="range" name="performance_rating" id="f_performance_rating" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Burnout Self Report (1–5)</label>
+      <div class="slider-group">
+        <input type="range" name="burnout_self_report" id="f_burnout" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Engagement Index (1–5)</label>
+      <div class="slider-group">
+        <input type="range" name="engagement_index" id="f_engagement" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Workload Index (11–28)</label>
+      <div class="slider-group">
+        <input type="range" name="workload_index" id="f_workload" min="11" max="28" value="20" step="0.01" oninput="this.nextElementSibling.textContent=parseFloat(this.value).toFixed(1)">
+        <span class="slider-val">20.0</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Stress Score (8–22)</label>
+      <div class="slider-group">
+        <input type="range" name="stress_score" id="f_stress" min="8" max="22" value="15" step="0.01" oninput="this.nextElementSibling.textContent=parseFloat(this.value).toFixed(1)">
+        <span class="slider-val">15.0</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Stability Score (0–20)</label>
+      <div class="slider-group">
+        <input type="range" name="stability_score" id="f_stability" min="0" max="20" value="5" step="0.01" oninput="this.nextElementSibling.textContent=parseFloat(this.value).toFixed(1)">
+        <span class="slider-val">5.0</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Absenteeism Days</label>
+      <div class="slider-group">
+        <input type="range" name="absenteeism_days" id="f_absenteeism" min="0" max="30" value="5" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">5</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Training Hours Last Year</label>
+      <div class="slider-group">
+        <input type="range" name="training_hours" id="f_training" min="0" max="120" value="20" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">20</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pred-form-card">
+  <h3><i class="fas fa-sliders-h"></i> Additional Factors</h3>
+  <div class="form-grid form-grid-2">
+    <div class="form-group-inline">
+      <label class="lbl">Environment Satisfaction (1–4)</label>
+      <div class="slider-group">
+        <input type="range" name="env_satisfaction" min="1" max="4" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Relationship Satisfaction (1–4)</label>
+      <div class="slider-group">
+        <input type="range" name="rel_satisfaction" min="1" max="4" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Manager Rating (1–5)</label>
+      <div class="slider-group">
+        <input type="range" name="manager_rating" min="1" max="5" value="3" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">3</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Health Score (0–100)</label>
+      <div class="slider-group">
+        <input type="range" name="health_score" min="0" max="100" value="70" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">70</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Remote Work</label>
+      <div class="toggle-group">
+        <button type="button" class="toggle-btn yes" onclick="setToggle(this,'remote_work','Yes')">Remote</button>
+        <button type="button" class="toggle-btn no active" onclick="setToggle(this,'remote_work','No')">On-site</button>
+      </div>
+      <input type="hidden" name="remote_work" id="remote_work" value="No"/>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Business Travel Frequency</label>
+      <select name="business_travel">
+        <option>Rare</option><option>Occasional</option><option>Frequent</option>
+      </select>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Stock Option Level (0–3)</label>
+      <div class="slider-group">
+        <input type="range" name="stock_option" min="0" max="3" value="1" oninput="this.nextElementSibling.textContent=this.value">
+        <span class="slider-val">1</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Salary Hike %</label>
+      <div class="slider-group">
+        <input type="range" name="salary_hike" min="5" max="35" value="15" oninput="this.nextElementSibling.textContent=this.value+'%'">
+        <span class="slider-val">15%</span>
+      </div>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Hourly Rate (₹)</label>
+      <input type="number" name="hourly_rate" value="200" min="1" max="5000" step="1"/>
+    </div>
+    <div class="form-group-inline">
+      <label class="lbl">Overtime</label>
+      <div class="toggle-group">
+        <button type="button" class="toggle-btn yes" onclick="setToggle(this,'overtime','Yes')">Yes — OT</button>
+        <button type="button" class="toggle-btn no active" onclick="setToggle(this,'overtime','No')">No OT</button>
+      </div>
+      <input type="hidden" name="overtime" id="overtime" value="No"/>
+    </div>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:center;padding-bottom:8px">
+  <button type="submit" class="btn-predict">
+    <i class="fas fa-brain" style="margin-right:8px"></i>Predict Attrition Risk
+  </button>
+</div>
+</form>
+
+{% if recent %}
+<div style="margin-top:20px">
+  <div class="section-label"><i class="fas fa-clock"></i> Recent Predictions</div>
+  <div class="recent-mini">
+    <div class="mini-header">Your Recent Predictions</div>
+    {% for p in recent %}
+    <div class="mini-item">
+      <span style="color:var(--text2)">{{ p.employee_name or 'Unknown' }}</span>
+      <span class="risk risk-{{ p.risk_level|lower }}">{{ p.risk_level }} Risk — {{ '%.1f'|format(p.probability) }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const deptRoles = {{ dept_roles | tojson }};
+const EMP_DATA  = {{ emp_data | tojson }};
+
+function lookupEmployee() {
+  const raw = document.getElementById('empIdInput').value.trim().toUpperCase();
+  if (!raw) { showBadge('error', '⚠️ Please enter an Employee ID first.'); return; }
+  const emp = EMP_DATA[raw];
+  if (!emp) { showBadge('error', '❌ ID "' + raw + '" not found. Try EMP000001 to EMP020000.'); return; }
+
+  setSlider('f_age',               emp.age);
+  setSlider('f_job_level',         emp.job_level);
+  setSlider('f_years_at_company',  emp.years_at_company);
+  setSlider('f_job_satisfaction',  emp.job_satisfaction);
+  setSlider('f_work_life_balance', emp.work_life_balance);
+  setSlider('f_performance_rating',emp.performance_rating);
+  setSlider('f_absenteeism',       emp.absenteeism_days);
+  setSlider('f_training',          Math.round(Math.min(emp.training_hours, 120)));
+  setSlider('f_projects_handled',  Math.min(emp.projects_handled, 20));
+  setSlider('f_burnout',           emp.burnout || 3);
+  setSlider('f_engagement',        emp.engagement || 3);
+  setSlider('f_workload',          emp.workload || 20);
+  setSlider('f_stress',            emp.stress || 15);
+  setSlider('f_stability',         Math.max(emp.stability || 5, 0));
+
+  document.getElementById('f_monthly_income').value = emp.monthly_income;
+  document.getElementById('f_avg_work_hours').value = parseFloat(emp.avg_work_hours).toFixed(1);
+
+  setSelect('f_gender',   emp.gender);
+  setSelect('deptSelect', emp.department);
+  updateRoles();
+
+  const attrLabel = emp.attrition === 'Yes' ? ' | ⚠️ Dataset: Left' : ' | ✅ Dataset: Stayed';
+  showBadge('success', '✅ ' + raw + ' loaded — ' + emp.department + ' | Age: ' + emp.age + ' | Income: ₹' + emp.monthly_income.toLocaleString('en-IN') + attrLabel);
+}
+
+function setSlider(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const min = parseFloat(el.min);
+  const max = parseFloat(el.max);
+  const clamped = Math.min(Math.max(parseFloat(val) || min, min), max);
+  el.value = clamped;
+  const span = el.nextElementSibling;
+  if (span && span.classList.contains('slider-val')) {
+    const step = parseFloat(el.step) || 1;
+    span.textContent = step < 1 ? parseFloat(clamped).toFixed(1) : Math.round(clamped);
+  }
+}
+
+function setSelect(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  for (let i = 0; i < el.options.length; i++) {
+    if (el.options[i].value.toLowerCase() === val.toLowerCase()) { el.selectedIndex = i; break; }
+  }
+}
+
+function showBadge(type, msg) {
+  const b = document.getElementById('lookupBadge');
+  b.className = 'lookup-badge ' + type;
+  b.textContent = msg;
+  b.style.display = 'block';
+}
+
+function updateRoles() {
+  const dept  = document.getElementById('deptSelect').value;
+  const roles = deptRoles[dept] || [];
+  const sel   = document.getElementById('roleSelect');
+  sel.innerHTML = roles.map(r => `<option value="${r}">${r}</option>`).join('');
+}
+updateRoles();
+
+function setToggle(btn, field, val) {
+  btn.closest('.toggle-group').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(field).value = val;
+}
+
+document.getElementById('empIdInput').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') { e.preventDefault(); lookupEmployee(); }
+});
+</script>
+{% endblock %}

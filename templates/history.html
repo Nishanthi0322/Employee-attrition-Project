@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Prediction History — AttritionAI{% endblock %}
+{% block page_title %}Prediction Log{% endblock %}
+{% block page_sub %}Complete history of all HR prediction records{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+  <div>
+    <span style="color:var(--muted);font-size:13px">
+      <i class="fas fa-database" style="margin-right:6px;color:var(--accent2)"></i>
+      {{ predictions|length }} total predictions
+    </span>
+  </div>
+  <a href="{{ url_for('hr_dashboard') }}" class="btn-action" style="padding:9px 18px;background:linear-gradient(135deg,var(--accent),#f0a070);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:7px">
+    <i class="fas fa-plus"></i> New Prediction
+  </a>
+</div>
+
+<div class="table-card">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Employee</th>
+        <th>Prediction</th>
+        <th>Risk</th>
+        <th>Probability</th>
+        <th>Top Reason</th>
+        <th>Date & Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in predictions %}
+      {% set reasons = p.reasons | fromjson if p.reasons else [] %}
+      <tr>
+        <td style="color:var(--muted);font-size:12px">{{ loop.index }}</td>
+        <td style="font-weight:600">{{ p.employee_name or '—' }}</td>
+        <td>
+          <span class="risk {% if p.prediction=='Yes' %}risk-high{% else %}risk-low{% endif %}">
+            {% if p.prediction=='Yes' %}Likely Leave{% else %}Likely Stay{% endif %}
+          </span>
+        </td>
+        <td><span class="risk risk-{{ p.risk_level|lower }}">{{ p.risk_level }}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;min-width:130px">
+            <div style="flex:1;height:5px;background:var(--border);border-radius:3px">
+              <div style="width:{{ p.probability }}%;height:100%;border-radius:3px;background:{% if p.risk_level=='High' %}var(--accent){% elif p.risk_level=='Medium' %}var(--yellow){% else %}var(--green){% endif %}"></div>
+            </div>
+            <span style="font-size:12px;color:var(--text2);font-weight:600">{{ '%.1f'|format(p.probability) }}%</span>
+          </div>
+        </td>
+        <td style="color:var(--muted);font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+          {% if reasons %}{{ reasons[0].text }}{% else %}—{% endif %}
+        </td>
+        <td style="color:var(--muted);font-size:12px">{{ p.created_at.strftime('%Y-%m-%d %H:%M') if p.created_at and p.created_at != '—' else '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px">No predictions yet. <a href="{{ url_for('hr_dashboard') }}" style="color:var(--accent2)">Make your first prediction →</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Jinja filter to parse JSON in template
+</script>
+{% endblock %}

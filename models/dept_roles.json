@@ -1,0 +1,32 @@
+{
+  "HR": [
+    "HR Manager",
+    "HR Executive",
+    "Recruiter",
+    "Training Coordinator"
+  ],
+  "Sales": [
+    "Sales Manager",
+    "Sales Executive",
+    "Business Development",
+    "Account Manager"
+  ],
+  "Operations": [
+    "Operations Manager",
+    "Operations Executive",
+    "Supply Chain",
+    "Logistics"
+  ],
+  "Finance": [
+    "Finance Manager",
+    "Budget Analyst",
+    "Accountant",
+    "Financial Analyst"
+  ],
+  "IT": [
+    "IT Manager",
+    "Software Engineer",
+    "Data Analyst",
+    "Systems Admin"
+  ]
+}
